@@ -1,103 +1,137 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import React, { useState } from "react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";
+import jsPDF from "jspdf";
+
+// Sample dream log
+const initialDreams = [
+  { id: 1, dream: "Flying over mountains", interpretation: "You desire freedom and adventure", emotion: "Excited" },
+  { id: 2, dream: "Being chased", interpretation: "Feeling anxious or pressured", emotion: "Anxious" },
+  { id: 3, dream: "Finding treasure", interpretation: "Expecting rewards or success", emotion: "Hopeful" },
+];
+
+// Generate chart data
+const generateEmotionChartData = (dreams: typeof initialDreams) => {
+  const emotions: { [key: string]: number } = {};
+  dreams.forEach((d) => {
+    emotions[d.emotion] = (emotions[d.emotion] || 0) + 1;
+  });
+  return Object.keys(emotions).map((key) => ({ emotion: key, count: emotions[key] }));
+};
+
+export default function Page() {
+  const [dreams, setDreams] = useState(initialDreams);
+  const [dreamInput, setDreamInput] = useState("");
+  const [interpretation, setInterpretation] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  // Simulate AI interpretation
+  const handleInterpretDream = () => {
+    if (!dreamInput.trim()) return;
+    setLoading(true);
+
+    // Simulate AI response
+    setTimeout(() => {
+      const emotions = ["Happy", "Excited", "Anxious", "Hopeful", "Calm"];
+      const randomEmotion = emotions[Math.floor(Math.random() * emotions.length)];
+      const randomInterpretation = `AI says: Your dream indicates ${randomEmotion.toLowerCase()} emotions.`;
+
+      setInterpretation(randomInterpretation);
+      setDreams([
+        ...dreams,
+        { id: dreams.length + 1, dream: dreamInput, interpretation: randomInterpretation, emotion: randomEmotion },
+      ]);
+      setDreamInput("");
+      setLoading(false);
+    }, 800);
+  };
+
+  // Export PDF
+  const handleExportPDF = () => {
+    const doc = new jsPDF();
+    doc.setFontSize(18);
+    doc.text("AI Dream Log & Interpretations", 10, 20);
+    doc.setFontSize(12);
+    dreams.forEach((d, i) => {
+      doc.text(`${i + 1}. Dream: ${d.dream}`, 10, 30 + i * 20);
+      doc.text(`   Interpretation: ${d.interpretation}`, 10, 36 + i * 20);
+      doc.text(`   Emotion: ${d.emotion}`, 10, 42 + i * 20);
+    });
+    doc.save("dream_log.pdf");
+  };
+
+  const emotionData = generateEmotionChartData(dreams);
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <main className="min-h-screen bg-gradient-to-br from-purple-900 via-black to-purple-800 text-white p-6">
+      {/* Header */}
+      <header className="text-center mb-10">
+        <h1 className="text-5xl font-bold text-pink-400 mb-2">AI Dream Interpreter Dashboard</h1>
+        <p className="text-gray-300">Type your dreams and get AI-powered interpretations!</p>
+      </header>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      {/* Dream Input */}
+      <section className="mb-12 max-w-3xl mx-auto bg-purple-800/70 p-6 rounded-xl shadow-lg border border-pink-500/40">
+        <h2 className="text-2xl font-semibold text-pink-400 mb-4 text-center">📝 Enter Your Dream</h2>
+        <div className="flex gap-2 mb-4">
+          <input
+            type="text"
+            placeholder="Describe your dream..."
+            value={dreamInput}
+            onChange={(e) => setDreamInput(e.target.value)}
+            className="flex-1 bg-purple-900 border border-pink-500/40 p-2 rounded-lg text-white"
+          />
+          <button
+            onClick={handleInterpretDream}
+            className="bg-pink-500 hover:bg-pink-600 text-white px-4 py-2 rounded-lg"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+            {loading ? "Analyzing..." : "Interpret Dream"}
+          </button>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+        {interpretation && <p className="text-gray-300 mt-2 text-center font-medium">Interpretation: {interpretation}</p>}
+      </section>
+
+      {/* Dream Log */}
+      <section className="mb-12 max-w-4xl mx-auto">
+        <h2 className="text-3xl font-semibold text-pink-400 mb-6 text-center">Dream Log</h2>
+        <div className="grid md:grid-cols-2 gap-6">
+          {dreams.map((d) => (
+            <div key={d.id} className="bg-purple-800/70 p-4 rounded-xl shadow-lg border border-pink-500/40 hover:scale-105 transition transform">
+              <h3 className="text-xl font-bold text-pink-400">{d.dream}</h3>
+              <p className="text-gray-300 mt-2">Interpretation: {d.interpretation}</p>
+              <p className="text-gray-300 mt-1 font-semibold">Emotion: {d.emotion}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Emotion Chart */}
+      <section className="bg-purple-800/70 p-6 rounded-xl border border-pink-500/40 shadow-lg mb-12 max-w-4xl mx-auto">
+        <h2 className="text-2xl font-semibold text-pink-400 mb-4 text-center">Emotion Analysis Chart</h2>
+        <BarChart width={700} height={300} data={emotionData} className="mx-auto">
+          <CartesianGrid strokeDasharray="3 3" stroke="#444" />
+          <XAxis dataKey="emotion" stroke="#ccc" />
+          <YAxis stroke="#ccc" />
+          <Tooltip />
+          <Legend />
+          <Bar dataKey="count" fill="#f472b6" />
+        </BarChart>
+      </section>
+
+      {/* Export PDF */}
+      <div className="text-center mb-12">
+        <button
+          onClick={handleExportPDF}
+          className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-xl font-semibold"
         >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+          Export Dream Log as PDF
+        </button>
+      </div>
+
+      <footer className="mt-16 text-sm text-gray-400 text-center">
+        🌌 Built with Next.js 15 + Tailwind CSS + jsPDF | Unique Dream Dashboard
       </footer>
-    </div>
+    </main>
   );
 }
